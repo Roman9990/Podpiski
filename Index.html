@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Subscription Tracker</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+            box-sizing: border-box;
+        }
+        
+        body {
+            overscroll-behavior: none;
+            touch-action: pan-y;
+            background: #0a0a0f;
+        }
+        
+        .main-gradient {
+            background: 
+                radial-gradient(ellipse at top left, rgba(124, 58, 237, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at bottom right, rgba(236, 72, 153, 0.1) 0%, transparent 50%),
+                radial-gradient(ellipse at center, rgba(14, 165, 233, 0.05) 0%, transparent 70%),
+                linear-gradient(180deg, #0a0a0f 0%, #111118 100%);
+        }
+        
+        .glass-card {
+            background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 100%);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .glass-card-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .glass-card-hover:active {
+            transform: scale(0.98);
+            background: linear-gradient(135deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.04) 100%);
+        }
+        
+        .neon-glow {
+            box-shadow: 
+                0 0 20px rgba(124, 58, 237, 0.3),
+                0 0 40px rgba(124, 58, 237, 0.1),
+                inset 0 1px 0 rgba(255,255,255,0.1);
+        }
+        
+        .subscription-card {
+            animation: slideUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        
+        .float-animation {
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @keyframes pulse-glow {
+            0%, 100% { 
+                box-shadow: 0 0 20px rgba(124, 58, 237, 0.4), 0 0 40px rgba(124, 58, 237, 0.2);
+            }
+            50% { 
+                box-shadow: 0 0 30px rgba(124, 58, 237, 0.6), 0 0 60px rgba(124, 58, 237, 0.3);
+            }
+        }
+        
+        .pulse-glow {
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+        
+        .modal-overlay {
+            animation: fadeIn 0.25s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .modal-content {
+            animation: slideUpModal 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        @keyframes slideUpModal {
+            from { 
+                opacity: 0;
+                transform: translateY(100%);
+            }
+            to { 
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        input, select, textarea {
+            -webkit-user-select: text;
+            user-select: text;
+        }
+        
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        
+        .icon-box {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .icon-box::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent);
+            transform: rotate(45deg);
+            animation: shimmer 3s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { transform: translateX(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) rotate(45deg); }
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #a78bfa 0%, #ec4899 50%, #f97316 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .stat-card {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 100px;
+            height: 100px;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            transform: translate(30%, -30%);
+        }
+        
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #7c3aed 0%, #a855f7 50%, #ec4899 100%);
+            background-size: 200% 200%;
+            animation: gradientShift 3s ease infinite;
+        }
+        
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        .service-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .service-icon img, .service-icon svg {
+            width: 28px;
+            height: 28px;
+            object-fit: contain;
+        }
+        
+        .category-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+    </style>
+</head>
+<body class="main-gradient min-h-screen text-white pb-28">
+    <!-- Header -->
+    <div class="sticky top-0 z-40 px-5 py-5 backdrop-blur-xl bg-black/30 border-b border-white/5">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-violet-500 to-pink-500 flex items-center justify-center shadow-lg">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="4" width="18" height="16" rx="2"/>
+                        <path d="M7 15h4m4 0h2M7 11h2m4 0h4M7 8h10"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold gradient-text">Подписки</h1>
+                    <p class="text-gray-500 text-xs mt-0.5">Управление расходами</p>
+                </div>
+            </div>
+            <div class="glass-card rounded-2xl px-4 py-2.5">
+                <p class="text-[10px] text-gray-400 uppercase tracking-wider">В месяц</p>
+                <p id="totalMonthly" class="text-lg font-bold text-emerald-400">0 ₽</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="px-5 py-4">
+        <div class="grid grid-cols-3 gap-3">
+            <div class="stat-card glass-card rounded-2xl p-4">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500/20 to-cyan-500/20 flex items-center justify-center mb-2">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round">
+                        <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+                        <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
+                        <path d="M9 14l2 2 4-4"/>
+                    </svg>
+                </div>
+                <p id="totalCount" class="text-2xl font-bold">0</p>
+                <p class="text-gray-500 text-[10px] uppercase tracking-wider mt-1">Активных</p>
+            </div>
+            
+            <div class="stat-card glass-card rounded-2xl p-4">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500/20 to-purple-500/20 flex items-center justify-center mb-2">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                        <line x1="16" y1="2" x2="16" y2="6"/>
+                        <line x1="8" y1="2" x2="8" y2="6"/>
+                        <line x1="3" y1="10" x2="21" y2="10"/>
+                    </svg>
+                </div>
+                <p id="totalYearly" class="text-lg font-bold text-violet-400">0 ₽</p>
+                <p class="text-gray-500 text-[10px] uppercase tracking-wider mt-1">В год</p>
+            </div>
+            
+            <div class="stat-card glass-card rounded-2xl p-4">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500/20 to-orange-500/20 flex items-center justify-center mb-2">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                </div>
+                <p id="nextPaymentDays" class="text-2xl font-bold text-amber-400">—</p>
+                <p class="text-gray-500 text-[10px] uppercase tracking-wider mt-1">Дней до</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upcoming Payment Alert -->
+    <div id="upcomingAlert" class="hidden px-5 py-2">
+        <div class="glass-card rounded-2xl p-4 border-l-4 border-orange-500">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-orange-500/20 to-red-500/20 flex items-center justify-center flex-shrink-0">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="2" stroke-linecap="round">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                        <path d="M12 2v2"/>
+                    </svg>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-orange-300 font-semibold text-sm">Ближайшая оплата</p>
+                    <p class="text-gray-300 text-sm mt-0.5 truncate" id="upcomingDetails"></p>
+                </div>
+                <div id="upcomingPrice" class="text-right font-bold text-white"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Subscriptions List -->
+    <div class="px-5 py-4">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-semibold text-gray-300 flex items-center gap-2">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <line x1="8" y1="6" x2="21" y2="6"/>
+                    <line x1="8" y1="12" x2="21" y2="12"/>
+                    <line x1="8" y1="18" x2="21" y2="18"/>
+                    <line x1="3" y1="6" x2="3.01" y2="6"/>
+                    <line x1="3" y1="12" x2="3.01" y2="12"/>
+                    <line x1="3" y1="18" x2="3.01" y2="18"/>
+                </svg>
+                Мои подписки
+            </h2>
+            <button onclick="sortSubscriptions()" class="text-violet-400 text-sm flex items-center gap-1.5 glass-card px-3 py-1.5 rounded-full">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <path d="M11 5h10M11 9h7M11 13h4M3 17l3 3 3-3M6 18V4"/>
+                </svg>
+                <span id="sortLabel">Дата</span>
+            </button>
+        </div>
+        
+        <div id="subscriptionsList" class="space-y-3 scrollbar-hide">
+            <!-- Subscriptions will be rendered here -->
+        </div>
+        
+        <div id="emptyState" class="hidden text-center py-16">
+            <div class="w-24 h-24 mx-auto mb-6 rounded-3xl bg-gradient-to-br from-violet-500/10 to-pink-500/10 flex items-center justify-center float-animation">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="url(#emptyGradient)" stroke-width="1.5" stroke-linecap="round">
+                    <defs>
+                        <linearGradient id="emptyGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" style="stop-color:#a78bfa"/>
+                            <stop offset="100%" style="stop-color:#ec4899"/>
+                        </linearGradient>
+                    </defs>
+                    <rect x="3" y="4" width="18" height="16" rx="2"/>
+                    <path d="M9 10h6M9 14h4"/>
+                </svg>
+            </div>
+            <p class="text-gray-300 text-lg font-medium">Нет подписок</p>
+            <p class="text-gray-500 text-sm mt-2">Нажмите + чтобы добавить первую</p>
+        </div>
+    </div>
+
+    <!-- Add Button -->
+    <button onclick="openModal()" 
+            class="fixed bottom-6 right-6 w-16 h-16 btn-primary rounded-2xl shadow-2xl pulse-glow flex items-center justify-center z-50 active:scale-90 transition-transform duration-200">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+    </button>
+    
+    <!-- Notification Button -->
+    <button onclick="checkAndNotify()" 
+            class="fixed bottom-6 left-6 w-12 h-12 glass-card rounded-xl flex items-center justify-center z-50 active:scale-90 transition-transform duration-200 border border-white/10">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+    </button>
+
+    <!-- Modal -->
+    <div id="modal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-overlay absolute inset-0 bg-black/80 backdrop-blur-md" onclick="closeModal()"></div>
+        <div class="modal-content absolute bottom-0 left-0 right-0 bg-gradient-to-b from-slate-800/95 to-slate-900/98 rounded-t-[2rem] p-6 max-h-[85vh] overflow-y-auto">
+            <div class="w-12 h-1.5 bg-gray-600 rounded-full mx-auto mb-6"></div>
+            
+            <h3 id="modalTitle" class="text-xl font-bold mb-6 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-pink-500 flex items-center justify-center">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round">
+                        <line x1="12" y1="5" x2="12" y2="19"/>
+                        <line x1="5" y1="12" x2="19" y2="12"/>
+                    </svg>
+                </div>
+                Новая подписка
+            </h3>
+            
+            <form id="subscriptionForm" class="space-y-5">
+                <input type="hidden" id="editId">
+                
+                <div>
+                    <label class="block text-gray-400 text-sm mb-2 font-medium">Название сервиса</label>
+                    <input type="text" id="serviceName" required
+                           class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3.5 text-white placeholder-gray-500 focus:outline-none focus:border-violet-500 focus:bg-white/10 transition-all"
+                           placeholder="Netflix, Spotify, YouTube...">
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-gray-400 text-sm mb-2 font-medium">Стоимость (₽)</label>
+                        <input type="number" id="price" required min="0" step="0.01"
+                               class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3.5 text-white placeholder-gray-500 focus:outline-none focus:border-violet-500 focus:bg-white/10 transition-all"
+                               placeholder="199">
+                    </div>
+                    <div>
+                        <label class="block text-gray-400 text-sm mb-2 font-medium">Период</label>
+                        <select id="period" 
+                                class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3.5 text-white focus:outline-none focus:border-violet-500 transition-all appearance-none cursor-pointer">
+                            <option value="monthly" class="bg-slate-800">Месяц</option>
+                            <option value="yearly" class="bg-slate-800">Год</option>
+                            <option value="weekly" class="bg-slate-800">Неделя</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-gray-400 text-sm mb-2 font-medium">Дата следующей оплаты</label>
+                    <input type="date" id="nextPayment" required
+                           class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3.5 text-white focus:outline-none focus:border-violet-500 focus:bg-white/10 transition-all">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-400 text-sm mb-2 font-medium">Категория</label>
+                    <div class="grid grid-cols-2 gap-2" id="categoryGrid">
+                        <!-- Categories will be rendered here -->
+                    </div>
+                </div>
+                
+                <div class="flex gap-3 pt-4">
+                    <button type="button" onclick="closeModal()" 
+                            class="flex-1 py-3.5 rounded-xl bg-white/5 border border-white/10 font-semibold transition-all active:scale-95">
+                        Отмена
+                    </button>
+                    <button type="submit" 
+                            class="flex-1 py-3.5 rounded-xl btn-primary font-semibold transition-all active:scale-95">
+                        Сохранить
+                    </button>
+                </div>
+                
+                <button type="button" id="deleteBtn" onclick="openDeleteModal(document.getElementById('editId').value)" 
+                        class="hidden w-full py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 font-semibold transition-all active:scale-95 mt-2">
+                    Удалить подписку
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation -->
+    <div id="deleteModal" class="fixed inset-0 z-[60] hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-md" onclick="closeDeleteModal()"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 glass-card rounded-3xl p-6 w-[85%] max-w-sm">
+            <div class="text-center">
+                <div class="w-20 h-20 mx-auto mb-5 rounded-2xl bg-gradient-to-br from-red-500/20 to-orange-500/20 flex items-center justify-center">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-linecap="round">
+                        <polyline points="3 6 5 6 21 6"/>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                        <line x1="10" y1="11" x2="10" y2="17"/>
+                        <line x1="14" y1="11" x2="14" y2="17"/>
+                    </svg>
+                </div>
+                <h3 class="text-xl font-bold mb-2">Удалить подписку?</h3>
+                <p class="text-gray-400 mb-6" id="deleteText">Это действие нельзя отменить</p>
+                <div class="flex gap-3">
+                    <button onclick="closeDeleteModal()" 
+                            class="flex-1 py-3 rounded-xl bg-white/5 border border-white/10 font-semibold">
+                        Отмена
+                    </button>
+                    <button onclick="confirmDelete()" 
+                            class="flex-1 py-3 rounded-xl bg-red-500 font-semibold">
+                        Удалить
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Telegram WebApp
+        const tg = window.Telegram?.WebApp;
+        if (tg) {
+            tg.ready();
+            tg.expand();
+            tg.enableClosingConfirmation();
+            
+            // Set theme
+            document.body.style.setProperty('--tg-theme-bg-color', tg.backgroundColor || '#0a0a0f');
+        }
+
+        // Data
+        let subscriptions = JSON.parse(localStorage.getItem('subscriptions')) || [];
+        let deleteId = null;
+        let sortOrder = 'date';
+
+        // Categories with icons
+        const categories = [
+            { id: 'entertainment', name: 'Развлечения', color: 'from-red-500 to-pink-500', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="15" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/></svg>' },
+            { id: 'music', name: 'Музыка', color: 'from-green-500 to-emerald-500', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>' },
+            { id: 'productivity', name: 'Работа', color: 'from-blue-500 to-cyan-500', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>' },
+            { id: 'cloud', name: 'Облако', color: 'from-sky-500 to-blue-500', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>' },
+            { id: 'gaming', name: 'Игры', color: 'from-purple-500 to-violet-500', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h4m-2-2v4m8-1h.01M16 10h.01"/></svg>' },
+            { id: 'education', name: 'Обучение', color: 'from-amber-500 to-orange-500', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>' },
+            { id: 'other', name: 'Другое', color: 'from-gray-500 to-slate-500', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>' }
+        ];
+
+        // Service icons/logos
+        const serviceLogos = {
+            'netflix': { bg: 'from-red-600 to-red-800', icon: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M5.398 0v.006c3.028 8.556 5.37 15.175 8.348 23.596 2.344.058 4.85.398 4.854.398-2.8-7.924-5.923-16.747-8.487-24zm8.489 0v9.63L18.6 22.951c-.043-7.86-.004-15.913.002-22.95zM5.398 1.05V24c1.873-.225 2.81-.312 4.715-.398v-9.22z"/></svg>' },
+            'spotify': { bg: 'from-green-500 to-green-700', icon: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>' },
+            'youtube': { bg: 'from-red-500 to-red-700', icon: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>' },
+            'apple': { bg: 'from-gray-700 to-gray-900', icon: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>' },
+            'telegram': { bg: 'from-sky-400 to-blue-600', icon: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>' },
+            'yandex': { bg: 'from-red-500 to-yellow-500', icon: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M2 12C2 6.48 6.48 2 12 2s10 4.48 10 10-4.48 10-10 10S2 17.52 2 12zm11-6h-2v8H9l3 4 3-4h-2V6z"/></svg>' },
+            'vk': { bg: 'from-blue-500 to-blue-700', icon: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M15.684 0H8.316C1.592 0 0 1.592 0 8.316v7.368C0 22.408 1.592 24 8.316 24h7.368C22.408 24 24 22.408 24 15.684V8.316C24 1.592 22.391 0 15.684 0zm3.692 17.123h-1.744c-.66 0-.864-.525-2.05-1.727-1.033-1-1.49-1.135-1.744-1.135-.356 0-.458.102-.458.593v1.575c0 .424-.135.678-1.253.678-1.846 0-3.896-1.118-5.335-3.202C4.624 10.857 4 8.716 4 8.207c0-.254.102-.491.593-.491h1.744c.44 0 .61.203.78.677.863 2.49 2.303 4.675 2.896 4.675.22 0 .322-.102.322-.66V9.721c-.068-1.186-.695-1.287-.695-1.71 0-.204.17-.407.44-.407h2.744c.373 0 .508.203.508.643v3.473c0 .372.17.508.271.508.22 0 .407-.136.813-.542 1.254-1.406 2.151-3.574 2.151-3.574.119-.254.322-.491.763-.491h1.744c.525 0 .644.27.525.643-.22 1.017-2.354 4.031-2.354 4.031-.186.305-.254.44 0 .78.186.254.796.779 1.203 1.253.745.847 1.32 1.558 1.473 2.05.17.49-.085.744-.576.744z"/></svg>' },
+            'amazon': { bg: 'from-orange-500 to-amber-600', icon: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M.045 18.02c.072-.116.187-.124.348-.022 3.636 2.11 7.594 3.166 11.87 3.166 2.852 0 5.668-.533 8.447-1.595.427-.16.764-.105.956.163.19.27.085.57-.313.9-1.477 1.217-3.333 2.163-5.57 2.838-2.238.675-4.426 1.012-6.565 1.012-4.485 0-8.308-1.143-11.468-3.427-.297-.218-.352-.443-.163-.674zM19.108 16.073c-.26-.003-.938.132-2.038.406-1.1.275-2.053.407-2.858.407-2.57 0-3.855-1.185-3.855-3.558v-4.61c0-.782.247-1.423.742-1.92.496-.498 1.135-.746 1.916-.746h3.69v-.78c0-.665-.254-1.208-.763-1.628-.509-.42-1.168-.63-1.977-.63-.81 0-1.508.21-2.097.63-.588.42-1.02.937-1.293 1.552-.136.307-.36.46-.676.46h-2.52c-.203 0-.368-.06-.496-.183-.127-.122-.185-.285-.175-.49.084-.854.445-1.695 1.083-2.52.638-.828 1.492-1.502 2.563-2.025 1.071-.522 2.27-.782 3.595-.782 2.282 0 4.095.593 5.44 1.78 1.343 1.186 2.014 2.79 2.014 4.81v8.602c0 .212-.073.39-.219.535-.146.145-.324.218-.534.218h-2.542z"/></svg>' },
+            'disney': { bg: 'from-blue-600 to-indigo-800', icon: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M1.996 5.786c-.054.384-.085.778-.085 1.18C1.911 12.373 6.775 16.8 12.757 16.8c1.048 0 2.062-.13 3.027-.372-.022.04-.042.08-.065.119-1.12 1.933-3.178 3.24-5.523 3.24-3.548 0-6.424-2.877-6.424-6.424 0-1.076.264-2.09.732-2.979-.465 1.022-.724 2.161-.724 3.361 0 4.348 3.525 7.872 7.873 7.872 3.274 0 6.077-1.999 7.262-4.843.213.008.428.012.644.012 4.024 0 7.286-2.063 7.286-4.608 0-2.544-3.262-4.608-7.286-4.608-.37 0-.734.019-1.09.055-1.67-2.494-4.588-4.14-7.886-4.14-4.125 0-7.628 2.635-8.93 6.301z"/></svg>' },
+            'hbo': { bg: 'from-purple-600 to-purple-900', icon: '<svg viewBox="0 0 24 24" fill="#fff"><text x="4" y="17" font-size="12" font-weight="bold">HBO</text></svg>' },
+            'twitch': { bg: 'from-purple-500 to-violet-700', icon: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714z"/></svg>' },
+            'playstation': { bg: 'from-blue-600 to-blue-900', icon: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M8.985 2.596v17.548l3.915 1.261V6.688c0-.69.304-1.151.794-.991.636.181.76.814.76 1.505v5.876c2.441 1.193 4.362-.002 4.362-3.153 0-3.237-1.126-4.675-4.438-5.827-1.307-.448-3.728-1.186-5.393-1.502z"/><path d="M12.68 15.637L1.492 19.58c-.656.245-.718.586-.144.762l11.189 3.657c.574.176 1.509.112 2.079-.132l8.903-3.203c.571-.244.633-.585.059-.761l-11.189-3.657c-.574-.177-1.509-.112-2.08.132z"/></svg>' },
+            'xbox': { bg: 'from-green-500 to-green-700', icon: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M4.102 21.033A11.947 11.947 0 0 0 12 24a11.96 11.96 0 0 0 7.902-2.967c1.877-1.912-4.316-8.709-7.902-11.417-3.582 2.708-9.779 9.505-7.898 11.417zm11.16-14.406c2.5 2.961 7.484 10.313 6.076 12.912A11.942 11.942 0 0 0 24 12.004a11.95 11.95 0 0 0-3.57-8.536s-.027-.022-.082-.042a.824.824 0 0 0-.281-.045c-.592 0-1.985.434-4.805 3.246zM3.654 3.426c-.057.02-.082.041-.086.042A11.956 11.956 0 0 0 0 12.004c0 2.854.998 5.473 2.661 7.533-1.401-2.605 3.579-9.951 6.08-12.91-2.82-2.813-4.216-3.245-4.806-3.245a.725.725 0 0 0-.281.044zM12 3.551S9.055 1.828 6.755 1.746c-.903-.033-1.454.295-1.521.339C7.379.646 9.659 0 11.984 0H12c2.334 0 4.605.646 6.766 2.085-.068-.046-.615-.372-1.52-.339C14.946 1.828 12 3.545 12 3.551z"/></svg>' },
+            'notion': { bg: 'from-gray-800 to-black', icon: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M4.459 4.208c.746.606 1.026.56 2.428.466l13.215-.793c.28 0 .047-.28-.046-.326L17.86 1.968c-.42-.326-.98-.7-2.055-.607L3.01 2.295c-.466.046-.56.28-.374.466zm.793 3.08v13.904c0 .747.373 1.027 1.214.98l14.523-.84c.841-.046.935-.56.935-1.167V6.354c0-.606-.233-.933-.748-.886l-15.177.887c-.56.047-.747.327-.747.933zm14.337.745c.093.42 0 .84-.42.888l-.7.14v10.264c-.608.327-1.168.514-1.635.514-.748 0-.935-.234-1.495-.933l-4.577-7.186v6.952L12.21 19s0 .84-1.168.84l-3.222.186c-.093-.186 0-.653.327-.746l.84-.233V9.854L7.822 9.76c-.094-.42.14-1.026.793-1.073l3.456-.233 4.764 7.279v-6.44l-1.215-.14c-.093-.514.28-.887.747-.933zM1.936 1.035l13.31-.98c1.634-.14 2.055-.047 3.082.7l4.249 2.986c.7.513.934.653.934 1.213v16.378c0 1.026-.373 1.634-1.68 1.726l-15.458.934c-.98.047-1.448-.093-1.962-.747l-3.129-4.06c-.56-.747-.793-1.306-.793-1.96V2.667c0-.839.374-1.54 1.447-1.632z"/></svg>' },
+            'figma': { bg: 'from-pink-500 via-purple-500 to-blue-500', icon: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M15.852 8.981h-4.588V0h4.588c2.476 0 4.49 2.014 4.49 4.49s-2.014 4.491-4.49 4.491zM12.735 7.51h3.117c1.665 0 3.019-1.355 3.019-3.019s-1.355-3.019-3.019-3.019h-3.117V7.51zm0 1.471H8.148c-2.476 0-4.49-2.014-4.49-4.49S5.672 0 8.148 0h4.588v8.981zm-4.587-7.51c-1.665 0-3.019 1.355-3.019 3.019s1.354 3.02 3.019 3.02h3.117V1.471H8.148zm4.587 15.019H8.148c-2.476 0-4.49-2.014-4.49-4.49s2.014-4.49 4.49-4.49h4.588v8.98zM8.148 8.981c-1.665 0-3.019 1.355-3.019 3.019s1.355 3.019 3.019 3.019h3.117V8.981H8.148zM8.172 24c-2.489 0-4.515-2.014-4.515-4.49s2.014-4.49 4.49-4.49h4.588v4.441c0 2.503-2.047 4.539-4.563 4.539zm-.024-7.51a3.023 3.023 0 0 0-3.019 3.019c0 1.665 1.365 3.019 3.044 3.019 1.705 0 3.093-1.376 3.093-3.068v-2.97H8.148zm7.704 0h-.098c-2.476 0-4.49-2.014-4.49-4.49s2.014-4.49 4.49-4.49h.098c2.476 0 4.49 2.014 4.49 4.49s-2.014 4.49-4.49 4.49zm-.097-7.509c-1.665 0-3.019 1.355-3.019 3.019s1.355 3.019 3.019 3.019h.098c1.665 0 3.019-1.355 3.019-3.019s-1.355-3.019-3.019-3.019h-.098z"/></svg>' },
+            'chatgpt': { bg: 'from-teal-500 to-emerald-600', icon: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M22.282 9.821a5.985 5.985 0 0 0-.516-4.91 6.046 6.046 0 0 0-6.51-2.9A6.065 6.065 0 0 0 4.981 4.18a5.985 5.985 0 0 0-3.998 2.9 6.046 6.046 0 0 0 .743 7.097 5.98 5.98 0 0 0 .51 4.911 6.051 6.051 0 0 0 6.515 2.9A5.985 5.985 0 0 0 13.26 24a6.056 6.056 0 0 0 5.772-4.206 5.99 5.99 0 0 0 3.997-2.9 6.056 6.056 0 0 0-.747-7.073zM13.26 22.43a4.476 4.476 0 0 1-2.876-1.04l.141-.081 4.779-2.758a.795.795 0 0 0 .392-.681v-6.737l2.02 1.168a.071.071 0 0 1 .038.052v5.583a4.504 4.504 0 0 1-4.494 4.494zM3.6 18.304a4.47 4.47 0 0 1-.535-3.014l.142.085 4.783 2.759a.771.771 0 0 0 .78 0l5.843-3.369v2.332a.08.08 0 0 1-.033.062L9.74 19.95a4.5 4.5 0 0 1-6.14-1.646zM2.34 7.896a4.485 4.485 0 0 1 2.366-1.973V11.6a.766.766 0 0 0 .388.676l5.815 3.355-2.02 1.168a.076.076 0 0 1-.071 0l-4.83-2.786A4.504 4.504 0 0 1 2.34 7.872zm16.597 3.855l-5.833-3.387L15.119 7.2a.076.076 0 0 1 .071 0l4.83 2.791a4.494 4.494 0 0 1-.676 8.105v-5.678a.79.79 0 0 0-.407-.667zm2.01-3.023l-.141-.085-4.774-2.782a.776.776 0 0 0-.785 0L9.409 9.23V6.897a.066.066 0 0 1 .028-.061l4.83-2.787a4.5 4.5 0 0 1 6.68 4.66zm-12.64 4.135l-2.02-1.164a.08.08 0 0 1-.038-.057V6.075a4.5 4.5 0 0 1 7.375-3.453l-.142.08L8.704 5.46a.795.795 0 0 0-.393.681zm1.097-2.365l2.602-1.5 2.607 1.5v2.999l-2.597 1.5-2.607-1.5z"/></svg>' },
+            'midjourney': { bg: 'from-slate-800 to-slate-950', icon: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>' },
+            'dropbox': { bg: 'from-blue-500 to-blue-700', icon: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M6 2l6 3.75L6 9.5 0 5.75 6 2zm12 0l6 3.75-6 3.75-6-3.75L18 2zM0 13.25L6 9.5l6 3.75-6 3.75-6-3.75zm18-3.75l6 3.75-6 3.75-6-3.75 6-3.75zM6 18.25l6-3.75 6 3.75-6 3.75-6-3.75z"/></svg>' },
+            'icloud': { bg: 'from-sky-400 to-blue-500', icon: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M13.762 4.29a6.51 6.51 0 0 0-5.669 3.332 3.571 3.571 0 0 0-1.558-.36 3.571 3.571 0 0 0-3.516 3A4.918 4.918 0 0 0 0 14.796a4.918 4.918 0 0 0 4.918 4.914h13.164A5.918 5.918 0 0 0 24 13.792a5.918 5.918 0 0 0-5.918-5.918h-.327a6.51 6.51 0 0 0-3.993-3.584z"/></svg>' },
+            'google': { bg: 'from-blue-500 via-red-500 to-yellow-500', icon: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12.545,10.239v3.821h5.445c-0.712,2.315-2.647,3.972-5.445,3.972c-3.332,0-6.033-2.701-6.033-6.032s2.701-6.032,6.033-6.032c1.498,0,2.866,0.549,3.921,1.453l2.814-2.814C17.503,2.988,15.139,2,12.545,2C7.021,2,2.543,6.477,2.543,12s4.478,10,10.002,10c8.396,0,10.249-7.85,9.426-11.748L12.545,10.239z"/></svg>' },
+            'microsoft': { bg: 'from-blue-600 via-green-500 to-yellow-500', icon: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M0 0h11v11H0zM13 0h11v11H13zM0 13h11v11H0zM13 13h11v11H13z"/></svg>' },
+            'github': { bg: 'from-gray-700 to-gray-900', icon: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>' }
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            renderCategories();
+            renderSubscriptions();
+            updateStats();
+            
+            document.getElementById('nextPayment').valueAsDate = new Date();
+            
+            // Check notifications on load
+            checkExpiringSubscriptions();
+        });
+
+        // Render categories
+        function renderCategories() {
+            const grid = document.getElementById('categoryGrid');
+            grid.innerHTML = categories.map((cat, index) => `
+                <label class="cursor-pointer">
+                    <input type="radio" name="category" value="${cat.id}" class="hidden peer" ${index === 0 ? 'checked' : ''}>
+                    <div class="p-3 rounded-xl border border-white/10 bg-white/5 peer-checked:bg-gradient-to-r peer-checked:${cat.color} peer-checked:border-transparent transition-all flex items-center gap-2">
+                        <span class="text-white/70 peer-checked:text-white">${cat.icon}</span>
+                        <span class="text-sm font-medium">${cat.name}</span>
+                    </div>
+                </label>
+            `).join('');
+        }
+
+        // Save data
+        function saveData() {
+            localStorage.setItem('subscriptions', JSON.stringify(subscriptions));
+        }
+
+        // Get service logo
+        function getServiceLogo(name) {
+            const lowerName = name.toLowerCase();
+            for (const [key, value] of Object.entries(serviceLogos)) {
+                if (lowerName.includes(key)) {
+                    return value;
+                }
+            }
+            return { 
+                bg: 'from-violet-500 to-purple-600', 
+                icon: `<span class="text-xl font-bold">${name.charAt(0).toUpperCase()}</span>`
+            };
+        }
+
+        // Get category
+        function getCategory(id) {
+            return categories.find(c => c.id === id) || categories[categories.length - 1];
+        }
+
+        // Format price
+        function formatPrice(price) {
+            return new Intl.NumberFormat('ru-RU').format(Math.round(price));
+        }
+
+        // Get monthly equivalent
+        function getMonthlyPrice(price, period) {
+            switch (period) {
+                case 'weekly': return price * 4.33;
+                case 'yearly': return price / 12;
+                default: return price;
+            }
+        }
+
+        // Format date
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+        }
+
+        // Days until payment
+        function daysUntil(dateStr) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const date = new Date(dateStr);
+            date.setHours(0, 0, 0, 0);
+            return Math.ceil((date - today) / (1000 * 60 * 60 * 24));
+        }
+
+        // Update stats
+        function updateStats() {
+            let monthlyTotal = 0;
+            let yearlyTotal = 0;
+            
+            subscriptions.forEach(sub => {
+                const monthly = getMonthlyPrice(sub.price, sub.period);
+                monthlyTotal += monthly;
+                yearlyTotal += monthly * 12;
+            });
+            
+            document.getElementById('totalMonthly').textContent = formatPrice(monthlyTotal) + ' ₽';
+            document.getElementById('totalYearly').textContent = formatPrice(yearlyTotal) + ' ₽';
+            document.getElementById('totalCount').textContent = subscriptions.length;
+            
+            // Find upcoming
+            const upcoming = [...subscriptions]
+                .sort((a, b) => new Date(a.nextPayment) - new Date(b.nextPayment))
+                .find(sub => daysUntil(sub.nextPayment) >= 0);
+            
+            const alertEl = document.getElementById('upcomingAlert');
+            const nextDaysEl = document.getElementById('nextPaymentDays');
+            
+            if (upcoming) {
+                const days = daysUntil(upcoming.nextPayment);
+                nextDaysEl.textContent = days;
+                
+                let timeText = formatDate(upcoming.nextPayment);
+                if (days === 0) timeText = 'Сегодня';
+                else if (days === 1) timeText = 'Завтра';
+                
+                document.getElementById('upcomingDetails').textContent = `${upcoming.name} • ${timeText}`;
+                document.getElementById('upcomingPrice').textContent = `${formatPrice(upcoming.price)} ₽`;
+                alertEl.classList.remove('hidden');
+            } else {
+                nextDaysEl.textContent = '—';
+                alertEl.classList.add('hidden');
+            }
+        }
+
+        // Render subscriptions
+        function renderSubscriptions() {
+            const list = document.getElementById('subscriptionsList');
+            const empty = document.getElementById('emptyState');
+            
+            if (subscriptions.length === 0) {
+                list.classList.add('hidden');
+                empty.classList.remove('hidden');
+                return;
+            }
+            
+            list.classList.remove('hidden');
+            empty.classList.add('hidden');
+            
+            // Sort
+            let sorted = [...subscriptions];
+            const sortLabels = { date: 'Дата', price: 'Цена', name: 'Имя' };
+            document.getElementById('sortLabel').textContent = sortLabels[sortOrder];
+            
+            switch (sortOrder) {
+                case 'price':
+                    sorted.sort((a, b) => getMonthlyPrice(b.price, b.period) - getMonthlyPrice(a.price, a.period));
+                    break;
+                case 'name':
+                    sorted.sort((a, b) => a.name.localeCompare(b.name));
+                    break;
+                default:
+                    sorted.sort((a, b) => new Date(a.nextPayment) - new Date(b.nextPayment));
+            }
+            
+            list.innerHTML = sorted.map((sub, index) => {
+                const logo = getServiceLogo(sub.name);
+                const category = getCategory(sub.category);
+                const days = daysUntil(sub.nextPayment);
+                
+                let statusClass = 'text-gray-400';
+                let statusText = formatDate(sub.nextPayment);
+                let statusBg = 'bg-gray-500/10';
+                
+                if (days < 0) {
+                    statusClass = 'text-red-400';
+                    statusText = 'Просрочено';
+                    statusBg = 'bg-red-500/10';
+                } else if (days === 0) {
+                    statusClass = 'text-orange-400';
+                    statusText = 'Сегодня';
+                    statusBg = 'bg-orange-500/10';
+                } else if (days === 1) {
+                    statusClass = 'text-amber-400';
+                    statusText = 'Завтра';
+                    statusBg = 'bg-amber-500/10';
+                } else if (days <= 3) {
+                    statusClass = 'text-yellow-400';
+                    statusText = `${days} дн.`;
+                    statusBg = 'bg-yellow-500/10';
+                }
+                
+                const periodText = sub.period === 'monthly' ? '/мес' : sub.period === 'yearly' ? '/год' : '/нед';
+                
+                return `
+                    <div class="subscription-card glass-card glass-card-hover rounded-2xl p-4" 
+                         style="animation-delay: ${index * 0.05}s"
+                         onclick="editSubscription('${sub.id}')">
+                        <div class="flex items-center gap-4">
+                            <div class="service-icon bg-gradient-to-br ${logo.bg} icon-box shadow-lg">
+                                ${logo.icon}
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <h3 class="font-semibold text-base truncate">${sub.name}</h3>
+                                <div class="flex items-center gap-2 mt-1">
+                                    <span class="category-badge bg-gradient-to-r ${category.color} text-white">
+                                        ${category.name}
+                                    </span>
+                                    <span class="${statusClass} text-xs ${statusBg} px-2 py-0.5 rounded-full">${statusText}</span>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-bold text-lg">${formatPrice(sub.price)} ₽</p>
+                                <p class="text-gray-500 text-xs">${periodText}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Sort subscriptions
+        function sortSubscriptions() {
+            const orders = ['date', 'price', 'name'];
+            sortOrder = orders[(orders.indexOf(sortOrder) + 1) % orders.length];
+            renderSubscriptions();
+            
+            if (tg?.HapticFeedback) {
+                tg.HapticFeedback.selectionChanged();
+            }
+        }
+
+        // Open modal
+        function openModal() {
+            document.getElementById('modal').classList.remove('hidden');
+            document.getElementById('modalTitle').innerHTML = `
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-pink-500 flex items-center justify-center">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round">
+                        <line x1="12" y1="5" x2="12" y2="19"/>
+                        <line x1="5" y1="12" x2="19" y2="12"/>
+                    </svg>
+                </div>
+                Новая подписка
+            `;
+            document.getElementById('subscriptionForm').reset();
+            document.getElementById('editId').value = '';
+            document.getElementById('nextPayment').valueAsDate = new Date();
+            document.getElementById('deleteBtn').classList.add('hidden');
+            renderCategories();
+        }
+
+        // Close modal
+        function closeModal() {
+            document.getElementById('modal').classList.add('hidden');
+        }
+
+        // Edit subscription
+        function editSubscription(id) {
+            const sub = subscriptions.find(s => s.id === id);
+            if (!sub) return;
+            
+            document.getElementById('modal').classList.remove('hidden');
+            document.getElementById('modalTitle').innerHTML = `
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-pink-500 flex items-center justify-center">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                    </svg>
+                </div>
+                Редактировать
+            `;
+            document.getElementById('editId').value = id;
+            document.getElementById('serviceName').value = sub.name;
+            document.getElementById('price').value = sub.price;
+            document.getElementById('period').value = sub.period;
+            document.getElementById('nextPayment').value = sub.nextPayment;
+            document.getElementById('deleteBtn').classList.remove('hidden');
+            
+            renderCategories();
+            setTimeout(() => {
+                const radio = document.querySelector(`input[name="category"][value="${sub.category}"]`);
+                if (radio) radio.checked = true;
+            }, 0);
+        }
+
+        // Form submit
+        document.getElementById('subscriptionForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const editId = document.getElementById('editId').value;
+            const selectedCategory = document.querySelector('input[name="category"]:checked')?.value || 'other';
+            
+            const data = {
+                id: editId || Date.now().toString(),
+                name: document.getElementById('serviceName').value.trim(),
+                price: parseFloat(document.getElementById('price').value),
+                period: document.getElementById('period').value,
+                nextPayment: document.getElementById('nextPayment').value,
+                category: selectedCategory
+            };
+            
+            if (editId) {
+                const index = subscriptions.findIndex(s => s.id === editId);
+                if (index !== -1) subscriptions[index] = data;
+            } else {
+                subscriptions.push(data);
+            }
+            
+            saveData();
+            renderSubscriptions();
+            updateStats();
+            closeModal();
+            
+            if (tg?.HapticFeedback) {
+                tg.HapticFeedback.notificationOccurred('success');
+            }
+        });
+
+        // Delete functions
+        function openDeleteModal(id) {
+            if (!id) return;
+            deleteId = id;
+            const sub = subscriptions.find(s => s.id === id);
+            document.getElementById('deleteText').textContent = `Удалить "${sub?.name}"?`;
+            document.getElementById('deleteModal').classList.remove('hidden');
+            closeModal();
+        }
+
+        function closeDeleteModal() {
+            document.getElementById('deleteModal').classList.add('hidden');
+            deleteId = null;
+        }
+
+        function confirmDelete() {
+            if (deleteId) {
+                subscriptions = subscriptions.filter(s => s.id !== deleteId);
+                saveData();
+                renderSubscriptions();
+                updateStats();
+                
+                if (tg?.HapticFeedback) {
+                    tg.HapticFeedback.notificationOccurred('warning');
+                }
+            }
+            closeDeleteModal();
+        }
+
+        // Check expiring subscriptions and notify bot
+        function checkExpiringSubscriptions() {
+            const expiring = subscriptions.filter(sub => {
+                const days = daysUntil(sub.nextPayment);
+                return days >= 0 && days <= 3;
+            });
+            
+            return expiring;
+        }
+        
+        // Send notification to bot
+        function checkAndNotify() {
+            const expiring = checkExpiringSubscriptions();
+            
+            if (expiring.length === 0) {
+                if (tg) {
+                    tg.showPopup({
+                        title: '✅ Всё в порядке',
+                        message: 'Нет подписок, требующих оплаты в ближайшие 3 дня',
+                        buttons: [{ type: 'ok' }]
+                    });
+                }
+                return;
+            }
+            
+            // Format message for bot
+            const messages = expiring.map(sub => {
+                const days = daysUntil(sub.nextPayment);
+                let timeText = '';
+                if (days === 0) timeText = 'сегодня';
+                else if (days === 1) timeText = 'завтра';
+                else timeText = `через ${days} дн.`;
+                
+                return `${sub.name}: ${formatPrice(sub.price)} ₽ (${timeText})`;
+            });
+            
+            const data = {
+                type: 'subscription_reminder',
+                subscriptions: expiring.map(sub => ({
+                    name: sub.name,
+                    price: sub.price,
+                    date: sub.nextPayment,
+                    days: daysUntil(sub.nextPayment)
+                })),
+                message: `⏰ Напоминание об оплате:\n\n${messages.join('\n')}`
+            };
+            
+            // Send data to bot
+            if (tg) {
+                tg.sendData(JSON.stringify(data));
+                tg.showPopup({
+                    title: '🔔 Уведомление отправлено',
+                    message: `Отправлено напоминание о ${expiring.length} подписках`,
+                    buttons: [{ type: 'ok' }]
+                });
+            } else {
+                alert(`Напоминание:\n${messages.join('\n')}`);
+            }
+            
+            if (tg?.HapticFeedback) {
+                tg.HapticFeedback.notificationOccurred('success');
+            }
+        }
+
+        // Touch hold to delete
+        let holdTimer = null;
+        document.addEventListener('touchstart', (e) => {
+            const card = e.target.closest('.subscription-card');
+            if (card) {
+                holdTimer = setTimeout(() => {
+                    const onclick = card.getAttribute('onclick');
+                    const id = onclick?.match(/'([^']+)'/)?.[1];
+                    if (id) {
+                        if (tg?.HapticFeedback) {
+                            tg.HapticFeedback.impactOccurred('heavy');
+                        }
+                        openDeleteModal(id);
+                    }
+                }, 500);
+            }
+        });
+
+        document.addEventListener('touchend', () => {
+            if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+        });
+
+        document.addEventListener('touchmove', () => {
+            if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+        });
+    </script>
+</body>
+</html>
